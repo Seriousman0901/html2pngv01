@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Card Generator - Online</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @font-face {
+            font-family: 'NotoSansHans-Regular';
+            src: url('https://assets-persist.lovart.ai/agent-static-assets/NotoSansHans-Regular.otf');
+        }
+        @font-face {
+            font-family: 'NotoSansHans-Bold';
+            src: url('https://assets-persist.lovart.ai/agent-static-assets/NotoSansHans-Bold.otf');
+        }
+        @font-face {
+            font-family: 'Courier New';
+            src: local('Courier New');
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'NotoSansHans-Regular', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .logo {
+            font-family: 'NotoSansHans-Bold', sans-serif;
+            font-size: 18px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo i {
+            font-size: 24px;
+            color: #d4a373;
+        }
+
+        /* Main Content */
+        .main {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Left Panel - Editor */
+        .editor-panel {
+            flex: 1;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 500px;
+        }
+
+        .panel-title {
+            font-family: 'NotoSansHans-Bold', sans-serif;
+            color: #fff;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-group label {
+            color: rgba(255,255,255,0.7);
+            font-size: 13px;
+        }
+
+        .input-group input,
+        .input-group textarea {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 12px;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            resize: vertical;
+        }
+
+        .input-group input:focus,
+        .input-group textarea:focus {
+            outline: none;
+            border-color: #d4a373;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-family: 'NotoSansHans-Bold', sans-serif;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #d4a373 0%, #b08d65 100%);
+            color: #3e2723;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(212,163,115,0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        /* Right Panel - Preview */
+        .preview-panel {
+            flex: 1;
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+        }
+
+        /* Card Preview Container - Scaled Down */
+        .card-preview-wrapper {
+            transform-origin: top center;
+            transform: scale(0.4);
+        }
+
+        /* Card Container */
+        .folder-container {
+            position: relative;
+            width: 920px;
+            height: 1600px;
+            background: #d4a373;
+            background-image:
+                linear-gradient(rgba(0,0,0,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,0,0,0.05) 1px, transparent 1px),
+                linear-gradient(135deg, #cfaa83 0%, #b08d65 100%);
+            border-radius: 10px;
+            box-shadow:
+                0 20px 50px rgba(0,0,0,0.5),
+                inset 0 0 40px rgba(0,0,0,0.2);
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            transform: rotate(-1deg);
+        }
+
+        .folder-tab {
+            position: absolute;
+            top: -50px;
+            left: 0;
+            width: 350px;
+            height: 60px;
+            background: linear-gradient(180deg, #cfaa83 0%, #b08d65 100%);
+            border-radius: 10px 10px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 5px 10px rgba(255,255,255,0.2);
+            z-index: 0;
+        }
+
+        .folder-tab::after {
+            content: '';
+            position: absolute;
+            right: -20px;
+            bottom: 0;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle at top right, transparent 70%, #b08d65 71%);
+        }
+
+        .tab-text {
+            font-family: 'NotoSansHans-Bold', sans-serif;
+            font-size: 24px;
+            color: #3e2723;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .paper-sheet {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background-color: #fdfbf7;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            padding: 40px;
+            overflow: hidden;
+            z-index: 1;
+            background-image: linear-gradient(#e5e5e5 1px, transparent 1px);
+            background-size: 100% 38px;
+        }
+
+        .paperclip {
+            position: absolute;
+            top: -20px;
+            left: 30px;
+            width: 40px;
+            height: 120px;
+            border: 6px solid #b0c4de;
+            border-radius: 20px;
+            z-index: 10;
+            background: transparent;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+        }
+        .paperclip::after {
+             content: '';
+             position: absolute;
+             top: 15px;
+             left: -6px;
+             right: -6px;
+             height: 80px;
+             border: 6px solid #9aaabf;
+             border-top: none;
+             border-radius: 0 0 20px 20px;
+             z-index: -1;
+        }
+
+        .code-container {
+            font-family: 'Courier New', monospace;
+            font-size: 15px;
+            line-height: 1.6;
+            color: #383a42;
+            white-space: pre-wrap;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 4px;
+            height: 100%;
+            overflow: hidden;
+            border-left: 4px solid #e06c75;
+        }
+
+        .json-brace { color: #383a42; font-weight: bold; }
+        .json-key { color: #0184bc; font-weight: bold; }
+        .json-string { color: #50a14f; }
+        .json-number { color: #d19a66; }
+        .json-colon { color: #383a42; margin-right: 5px;}
+        .json-comment { color: #a0a1a7; font-style: italic; }
+
+        .header-deco {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-family: 'NotoSansHans-Bold';
+            font-size: 14px;
+            color: #aaa;
+            letter-spacing: 1px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1000px) {
+            .main {
+                flex-direction: column;
+            }
+            .editor-panel {
+                max-width: 100%;
+            }
+        }
+
+        /* Hidden container for export */
+        #export-container {
+            position: fixed;
+            left: -9999px;
+            top: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">
+            <i class="ri-card-line"></i>
+            Prompt Card Generator
+        </div>
+        <a href="https://github.com/seriousman0901/html2pngv01" target="_blank" style="color:rgba(255,255,255,0.7);text-decoration:none;">
+            <i class="ri-github-fill" style="font-size:20px;"></i>
+        </a>
+    </div>
+
+    <div class="main">
+        <!-- Editor Panel -->
+        <div class="editor-panel">
+            <div class="panel-title">
+                <i class="ri-edit-line"></i>
+                配置
+            </div>
+
+            <div class="input-group">
+                <label>标签名称</label>
+                <input type="text" id="tabLabel" value="PROMPT CONFIG" placeholder="PROMPT CONFIG">
+            </div>
+
+            <div class="input-group">
+                <label>版本信息</label>
+                <input type="text" id="versionInfo" value="V 1.0 // 2024" placeholder="V 1.0 // 2024">
+            </div>
+
+            <div class="input-group">
+                <label>JSON 内容</label>
+                <textarea id="jsonContent" rows="15">{
+  "配置名称": "示例配置",
+  "描述": "在此处替换为你的JSON内容",
+  "功能": "在线生成 Prompt 配置卡片",
+  "输出": "高清 PNG 图片"
+}</textarea>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="loadExample()">
+                    <i class="ri-file-code-line"></i>
+                    示例
+                </button>
+                <button class="btn btn-primary" onclick="exportCard()">
+                    <i class="ri-download-line"></i>
+                    导出 PNG
+                </button>
+            </div>
+        </div>
+
+        <!-- Preview Panel -->
+        <div class="preview-panel">
+            <div class="panel-title" style="margin-bottom:15px;">
+                <i class="ri-eye-line"></i>
+                预览
+            </div>
+            <div class="card-preview-wrapper">
+                <div class="folder-container" id="cardPreview">
+                    <div class="folder-tab">
+                        <span class="tab-text" id="previewTab">PROMPT CONFIG</span>
+                    </div>
+                    <div class="paperclip"></div>
+                    <div class="paper-sheet">
+                        <div class="header-deco" id="previewVersion">V 1.0 // 2024</div>
+                        <div class="code-container" id="previewCode"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden full-size container for export -->
+    <div id="export-container"></div>
+
+    <script>
+        // Syntax highlight JSON
+        function syntaxHighlight(json) {
+            json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+                let cls = 'json-number';
+                if (/^"/.test(match)) {
+                    if (/:$/.test(match)) {
+                        cls = 'json-key';
+                    } else {
+                        cls = 'json-string';
+                    }
+                } else if (/true|false/.test(match)) {
+                    cls = 'json-string';
+                } else if (/null/.test(match)) {
+                    cls = 'json-comment';
+                }
+                return '<span class="' + cls + '">' + match + '</span>';
+            });
+        }
+
+        // Update preview
+        function updatePreview() {
+            const tabLabel = document.getElementById('tabLabel').value;
+            const versionInfo = document.getElementById('versionInfo').value;
+            const jsonContent = document.getElementById('jsonContent').value;
+
+            document.getElementById('previewTab').textContent = tabLabel;
+            document.getElementById('previewVersion').textContent = versionInfo;
+
+            try {
+                const parsed = JSON.parse(jsonContent);
+                const formatted = JSON.stringify(parsed, null, 2);
+                document.getElementById('previewCode').innerHTML = syntaxHighlight(formatted)
+                    .replace(/\{/g, '<span class="json-brace">{</span>')
+                    .replace(/\}/g, '<span class="json-brace">}</span>')
+                    .replace(/\[/g, '<span class="json-brace">[</span>')
+                    .replace(/\]/g, '<span class="json-brace">]</span>');
+            } catch (e) {
+                document.getElementById('previewCode').textContent = jsonContent;
+            }
+        }
+
+        // Load example
+        function loadExample() {
+            document.getElementById('tabLabel').value = 'AI AGENT CONFIG';
+            document.getElementById('versionInfo').value = 'V 2.0 // 2026';
+            document.getElementById('jsonContent').value = `{
+  "name": "Code Assistant",
+  "model": "claude-opus-4-5",
+  "temperature": 0.7,
+  "max_tokens": 4096,
+  "system_prompt": "You are a helpful coding assistant",
+  "tools": ["browser", "terminal", "editor"],
+  "capabilities": {
+    "code_generation": true,
+    "debugging": true,
+    "refactoring": true
+  },
+  "output_format": "markdown"
+}`;
+            updatePreview();
+        }
+
+        // Export to PNG
+        async function exportCard() {
+            const btn = event.target.closest('.btn');
+            btn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> 导出中...';
+            btn.disabled = true;
+
+            // Create full-size clone for export
+            const card = document.getElementById('cardPreview');
+            const clone = card.cloneNode(true);
+            clone.style.transform = 'none';
+            clone.id = 'export-card';
+
+            const container = document.getElementById('export-container');
+            container.innerHTML = '';
+            container.appendChild(clone);
+
+            // Wait for fonts
+            await new Promise(r => setTimeout(r, 500));
+
+            try {
+                const canvas = await html2canvas(clone, {
+                    scale: 1,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: '#000000',
+                    width: 920,
+                    height: 1600
+                });
+
+                canvas.toBlob(blob => {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `prompt-card-${Date.now()}.png`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+
+                    btn.innerHTML = '<i class="ri-download-line"></i> 导出 PNG';
+                    btn.disabled = false;
+                });
+            } catch (e) {
+                alert('导出失败: ' + e.message);
+                btn.innerHTML = '<i class="ri-download-line"></i> 导出 PNG';
+                btn.disabled = false;
+            }
+        }
+
+        // Event listeners
+        document.getElementById('tabLabel').addEventListener('input', updatePreview);
+        document.getElementById('versionInfo').addEventListener('input', updatePreview);
+        document.getElementById('jsonContent').addEventListener('input', updatePreview);
+
+        // Initial render
+        updatePreview();
+    </script>
+</body>
+</html>
